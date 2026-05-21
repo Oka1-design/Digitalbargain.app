@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enter Code – Digital Bargain</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1>Digital Bargain</h1>
+    <p>Giving you the best market prices</p>
+  </div>
+  <nav>
+    <a href="/" style="color:var(--primary-dark);font-weight:700;text-decoration:none">← Back</a>
+  </nav>
+</header>
+
+<main>
+  {% if message %}
+    <p class="message">{{ message }}</p>
+  {% endif %}
+
+  <div class="authForms" style="margin-top:0">
+    <form class="authCard" method="post" action="/auth/verify-code">
+      <h3>Check your email</h3>
+      <p class="muted">
+        Enter the 6-digit code sent to <strong>{{ email }}</strong>.
+      </p>
+      <input type="text" name="code" placeholder="123456"
+             maxlength="6" inputmode="numeric" pattern="\d{6}"
+             required autofocus />
+      <button class="primary" type="submit">Verify Code</button>
+      <a href="/" class="link-btn" style="margin-top:10px;display:inline-block">
+        ← Use a different email
+      </a>
+    </form>
+
+    <div class="authCard authInfo">
+      <h3>Didn't get the code?</h3>
+      <p class="muted">Check your spam folder. Codes expire after 15 minutes.</p>
+      <form method="post" action="/auth/send-code" style="margin-top:auto">
+        <input type="hidden" name="email" value="{{ email }}" />
+        <button type="submit">Resend Code</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Bargain – Compare Kenyan Prices</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">DB</div>
+    <div>
+      <h1>Digital Bargain</h1>
+      <p>Giving you the best market prices</p>
+    </div>
+  </div>
+  <nav>
+    {% if user %}
+      <span class="muted">Hi, {{ user.email.split('@')[0] }}</span>
+      <form method="post" action="/auth/logout" style="margin:0">
+        <button type="submit" class="btn-sm">Log out</button>
+      </form>
+    {% else %}
+      <button onclick="toggleAuth()">Log in</button>
+      <button onclick="toggleAuth()" class="primary small">Sign up</button>
+    {% endif %}
+  </nav>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="heroText">
+      <h2>Find the lowest price before you buy.</h2>
+      <p>Compare Jumia, Kilimall, Amazon and AliExpress in one search.</p>
+      <form class="searchBox" id="searchForm">
+        <input id="searchInput" type="search"
+               placeholder="Search for a phone, laptop, shoes..." required />
+        <button class="primary" type="submit" id="searchBtn">Compare Prices</button>
+      </form>
+      <p class="muted">
+        {% if user %}
+          Signed in as {{ user.email }}. Searches are saved to your account.
+        {% else %}
+          <a href="#" onclick="toggleAuth();return false;" style="color:var(--primary);font-weight:700;">Create an account</a>
+          to save your search history.
+        {% endif %}
+      </p>
+      <div class="platforms-bar">
+        <span>Sources:</span>
+        <span class="platform-pill pill-jumia">Jumia</span>
+        <span class="platform-pill pill-kilimall">Kilimall</span>
+        <span class="platform-pill pill-amazon">Amazon</span>
+        <span class="platform-pill pill-aliexpress">AliExpress</span>
+      </div>
+    </div>
+    <div class="savingsPanel">
+      <span>Lowest price found</span>
+      <strong id="lowestPrice">KES —</strong>
+      <p id="lowestPlatform">Search a product to see live comparison results.</p>
+      <p id="savingsSource"></p>
+    </div>
+  </section>
+
+  <!-- Auth panel (hidden by default) -->
+  <div id="authPanel" class="authForms hidden">
+    <form class="authCard" method="post" action="/auth/send-code">
+      <h3>Sign in / Sign up</h3>
+      <p class="muted">Enter your email — we'll send you a one-time sign-in code. No password needed.</p>
+      <input type="email" name="email" placeholder="your@email.com" required />
+      <button class="primary" type="submit">Send Code</button>
+    </form>
+    <div class="authCard authInfo">
+      <h3>Why create an account?</h3>
+      <p class="muted">Save your search history and revisit past price comparisons any time. Works across all your devices — no password to remember.</p>
+      <button type="button" onclick="toggleAuth()" style="margin-top:auto">Close</button>
+    </div>
+  </div>
+
+  <!-- Flash / server message -->
+  {% if message %}
+    <div class="flash flash-success">{{ message }}</div>
+  {% endif %}
+  <p class="message" id="statusMsg"></p>
+
+  <!-- Search history (signed-in users) -->
+  {% if user and history %}
+    <section>
+      <div class="sectionHeader">
+        <div>
+          <h2>Recent Searches</h2>
+          <p>Your last {{ history|length }} searches.</p>
+        </div>
+      </div>
+      <div class="resultsGrid">
+        {% for s in history %}
+          <article class="resultCard">
+            <div class="platform">
+              <span class="platform-tag">{{ s.cheapestPlatform }}</span>
+            </div>
+            <h3>{{ s.query }}</h3>
+            <span class="price">{{ "{:,.0f}".format(s.cheapestPrice) }} KES</span>
+            <p>{{ s.resultCount }} results found</p>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Skeleton loading grid (shown while fetching) -->
+  <section id="skeletonSection" class="hidden">
+    <div class="sectionHeader">
+      <div>
+        <h2>Comparing prices&hellip;</h2>
+        <p>Checking Jumia, Kilimall, Amazon and AliExpress.</p>
+      </div>
+    </div>
+    <div class="resultsGrid">
+      {% for _ in range(4) %}
+        <div class="skeleton-card">
+          <div class="skeleton-line w-40"></div>
+          <div class="skeleton-line w-80"></div>
+          <div class="skeleton-line w-60"></div>
+          <div class="skeleton-line h-big"></div>
+          <div class="skeleton-line w-60"></div>
+          <div class="skeleton-line w-40"></div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Live results (populated by JS) -->
+  <section id="resultsSection" class="hidden">
+    <div class="sectionHeader">
+      <div>
+        <h2 id="resultsHeading">Price Results</h2>
+        <p id="resultsSubtitle">Sorted from lowest to highest price.</p>
+      </div>
+    </div>
+
+    <!-- Filter tabs -->
+    <div class="filterTabs" id="filterTabs" style="display:none">
+      <button class="filterTab active" data-platform="all">All</button>
+      <button class="filterTab" data-platform="Jumia Kenya">Jumia</button>
+      <button class="filterTab" data-platform="Kilimall">Kilimall</button>
+      <button class="filterTab" data-platform="Amazon">Amazon</button>
+      <button class="filterTab" data-platform="AliExpress">AliExpress</button>
+    </div>
+
+    <div id="resultsGrid" class="resultsGrid"></div>
+  </section>
+
+</main>
+
+<script>
+  // ── Auth panel toggle ───────────────────────────────────
+  function toggleAuth() {
+    document.getElementById('authPanel').classList.toggle('hidden');
+  }
+
+  // ── Formatting ──────────────────────────────────────────
+  const fmt = new Intl.NumberFormat('en-KE', {
+    style: 'currency', currency: 'KES', maximumFractionDigits: 0,
+  });
+
+  // ── Platform slug map ───────────────────────────────────
+  const PLATFORM_SLUG = {
+    'Jumia Kenya': 'jumia',
+    'Kilimall':    'kilimall',
+    'Amazon':      'amazon',
+    'AliExpress':  'aliexpress',
+  };
+
+  // ── State ───────────────────────────────────────────────
+  let allResults = [];
+  let activeFilter = 'all';
+
+  // ── Render cards ────────────────────────────────────────
+  function renderResults(items) {
+    if (!items.length) {
+      return '<p class="muted" style="grid-column:1/-1;text-align:center;padding:32px 0">No results for this platform in the current search.</p>';
+    }
+    return items.map((item, i) => {
+      const slug = PLATFORM_SLUG[item.platform] || '';
+      const isBest = i === 0 && activeFilter === 'all';
+      return `
+        <article class="resultCard${isBest ? ' best' : ''} platform-${slug}">
+          <div class="platform">
+            <span class="platform-tag">${item.platform}</span>
+            ${isBest ? '<span class="badge">Best price</span>' : ''}
+          </div>
+          <h3>${item.product}</h3>
+          <span class="price">${fmt.format(item.price)}</span>
+          <p>Delivery: ${item.delivery}</p>
+          ${item.rating > 0 ? `<p>Rating: ${item.rating}/5</p>` : ''}
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer">
+            View on ${item.platform} &rarr;
+          </a>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function applyFilter() {
+    const visible = activeFilter === 'all'
+      ? allResults
+      : allResults.filter(r => r.platform === activeFilter);
+    document.getElementById('resultsGrid').innerHTML = renderResults(visible);
+  }
+
+  // ── Filter tab clicks ───────────────────────────────────
+  document.getElementById('filterTabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.filterTab');
+    if (!tab) return;
+    document.querySelectorAll('.filterTab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeFilter = tab.dataset.platform;
+    applyFilter();
+  });
+
+  // ── Search form ─────────────────────────────────────────
+  document.getElementById('searchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const query = document.getElementById('searchInput').value.trim();
+    const btn = document.getElementById('searchBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    const resultsSection = document.getElementById('resultsSection');
+    const skeletonSection = document.getElementById('skeletonSection');
+
+    // Reset state
+    allResults = [];
+    activeFilter = 'all';
+    document.querySelectorAll('.filterTab').forEach(t => t.classList.remove('active'));
+    document.querySelector('.filterTab[data-platform="all"]').classList.add('active');
+
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
+    statusMsg.textContent = '';
+    resultsSection.classList.add('hidden');
+    skeletonSection.classList.remove('hidden');
+    document.getElementById('filterTabs').style.display = 'none';
+
+    document.getElementById('lowestPrice').textContent = 'KES —';
+    document.getElementById('lowestPlatform').textContent = 'Comparing prices...';
+    document.getElementById('savingsSource').textContent = '';
+
+    try {
+      const res = await fetch(`/api/compare?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+
+      skeletonSection.classList.add('hidden');
+
+      if (!res.ok) {
+        statusMsg.textContent = data.message || 'Could not compare prices.';
+        return;
+      }
+
+      allResults = data.results;
+
+      // Update savings panel
+      document.getElementById('lowestPrice').textContent = fmt.format(data.cheapest.price);
+      document.getElementById('lowestPlatform').textContent = `on ${data.cheapest.platform}`;
+      document.getElementById('savingsSource').textContent = data.cached ? 'Cached result' : 'Live result';
+
+      // Update heading
+      document.getElementById('resultsHeading').textContent = `Price Results`;
+      document.getElementById('resultsSubtitle').textContent =
+        `${data.results.length} results for "${data.query}"` +
+        (data.cached ? ' (from cache)' : '');
+
+      // Show filter tabs only if multiple platforms returned results
+      const platforms = [...new Set(allResults.map(r => r.platform))];
+      if (platforms.length > 1) {
+        document.getElementById('filterTabs').style.display = 'flex';
+      }
+
+      applyFilter();
+      resultsSection.classList.remove('hidden');
+      statusMsg.textContent = '';
+    } catch {
+      skeletonSection.classList.add('hidden');
+      statusMsg.textContent = 'Could not reach the server. Make sure it is running.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Compare Prices';
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin – Digital Bargain</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <a href="/" class="brand-link">
+      <div class="brand-icon">DB</div>
+      <div>
+        <h1>Digital Bargain</h1>
+        <p>Admin Dashboard</p>
+      </div>
+    </a>
+  </div>
+  <nav>
+    <a href="/" style="color:var(--muted);font-weight:600;text-decoration:none;font-size:14px">View site</a>
+    <form method="post" action="/admin/logout" style="margin:0">
+      <button type="submit">Log out</button>
+    </form>
+  </nav>
+</header>
+
+<main>
+
+  {% if message %}
+    <div class="flash flash-success">{{ message }}</div>
+  {% endif %}
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-value">{{ stats.total_searches }}</span>
+      <span class="kpi-label">Total Searches</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ stats.unique_queries }}</span>
+      <span class="kpi-label">Unique Queries</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ stats.cached_hits }}</span>
+      <span class="kpi-label">Cache Hits</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ stats.active_platforms }}</span>
+      <span class="kpi-label">Active Platforms</span>
+    </div>
+  </div>
+
+  <!-- Platform Management -->
+  <div class="admin-section">
+    <div class="admin-section-header">
+      <h2>Platform Management</h2>
+      <p class="muted">Enable or disable scraping sources. Changes take effect immediately.</p>
+    </div>
+    <div class="platform-list">
+      {% for p in platforms %}
+        <div class="platform-row">
+          <div>
+            <div class="platform-row-name">{{ p.name }}</div>
+            <div class="platform-row-meta">
+              {% if p.enabled %}
+                <span class="badge-enabled">Active</span>
+              {% else %}
+                <span class="badge-disabled">Disabled</span>
+              {% endif %}
+            </div>
+          </div>
+          <form method="post" action="/admin/toggle/{{ p.slug }}" style="margin:0">
+            {% if p.enabled %}
+              <button type="submit" class="btn-disable">Disable</button>
+            {% else %}
+              <button type="submit" class="btn-enable">Enable</button>
+            {% endif %}
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Cache Control -->
+  <div class="admin-section admin-section-inline">
+    <div>
+      <h2>Search Cache</h2>
+      <p class="muted">Results are cached for 60 minutes to reduce scraper load. Clear the cache to force fresh results.</p>
+    </div>
+    <form method="post" action="/admin/clear-cache" style="margin:0">
+      <button type="submit" class="btn-danger">Clear Cache</button>
+    </form>
+  </div>
+
+  <!-- Search Logs -->
+  <div class="admin-section">
+    <div class="admin-section-header">
+      <h2>Recent Searches</h2>
+      <p class="muted">Last {{ logs|length }} searches across all users.</p>
+    </div>
+
+    {% if logs %}
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Query</th>
+              <th>Results</th>
+              <th>Best Price</th>
+              <th>Platform</th>
+              <th>User</th>
+              <th>Source</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td class="muted">{{ log.id }}</td>
+                <td><strong>{{ log.query }}</strong></td>
+                <td>{{ log.result_count }}</td>
+                <td>
+                  {% if log.cheapest_price %}
+                    KES {{ "{:,}".format(log.cheapest_price) }}
+                  {% else %}
+                    <span class="muted">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if log.cheapest_platform %}
+                    <span class="platform-chip platform-chip-{{ log.cheapest_platform | lower | replace(' ', '-') | replace('kenya', '') | trim('-') }}">{{ log.cheapest_platform }}</span>
+                  {% else %}
+                    <span class="muted">—</span>
+                  {% endif %}
+                </td>
+                <td class="muted">{{ log.user_email or "Guest" }}</td>
+                <td>
+                  {% if log.cached %}
+                    <span class="badge-cached">cached</span>
+                  {% else %}
+                    <span class="badge-live">live</span>
+                  {% endif %}
+                </td>
+                <td class="muted">{{ log.created_at[:16] }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted" style="text-align:center;padding:32px 0">No searches recorded yet.</p>
+    {% endif %}
+  </div>
+
+</main>
+
+</body>
+</html>

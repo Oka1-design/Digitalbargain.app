@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login – Digital Bargain</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <a href="/" class="brand-link">
+      <span class="brand-icon">DB</span>
+      <div>
+        <h1>Digital Bargain</h1>
+        <p>Admin Access</p>
+      </div>
+    </a>
+  </div>
+</header>
+
+<main style="display:flex;align-items:center;justify-content:center;min-height:70vh">
+  <div class="auth-container">
+    {% if message %}
+      <div class="flash flash-error">{{ message }}</div>
+    {% endif %}
+
+    <form class="authCard" method="post" action="/admin/login">
+      <div class="auth-icon">&#128274;</div>
+      <h2>Admin Dashboard</h2>
+      <p class="muted">Enter your administrator password to continue.</p>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               placeholder="Admin password" required autofocus />
+      </div>
+      <button class="btn-primary" type="submit">Sign In</button>
+    </form>
+  </div>
+</main>
+
+</body>
+</html>

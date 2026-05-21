@@ -1,0 +1,10 @@
+verify-code hit session_keys=['pending_email']
+pending_email='dengsenior65@gmail.com' code='572765'
+verify-code hit session_keys=['pending_email']
+pending_email='dengsenior65@gmail.com' code='572765'
+verify status=200 body='' app_id='fec00bc6'
+verify status=200 body='' app_id='fec00bc6'
+verify-code hit session_keys=['pending_email']
+pending_email='dengsenior65@gmail.com' code='782834'
+verify status=200 headers={'content-length': '0', 'connection': 'keep-alive', 'date': 'Thu, 21 May 2026 11:14:20 GMT', 'content-security-policy': "script-src 'self'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'permissions-policy': 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()', 'referrer-policy': 'strict-origin', 'x-cache': 'Miss from cloudfront', 'via': '1.1 510420840ab93b01fcb3b105058b1a52.cloudfront.net (CloudFront)', 'x-amz-cf-pop': 'NBO50-P1', 'alt-svc': 'h3=":443"; ma=86400', 'x-amz-cf-id': 'xhc7GqHWHl7lDGRVjM3uMAZAepyziuZht2Axc5gqFhpzwlH3EecVMA=='} body=b'' app_id='fec00bc6'
+verify status=200 headers={'content-length': '0', 'connection': 'keep-alive', 'date': 'Thu, 21 May 2026 11:17:17 GMT', 'content-security-policy': "script-src 'self'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'permissions-policy': 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()', 'referrer-policy': 'strict-origin', 'x-cache': 'Miss from cloudfront', 'via': '1.1 44237b6f1334dc9ca4eed7400b5805ce.cloudfront.net (CloudFront)', 'x-amz-cf-pop': 'NBO50-P1', 'alt-svc': 'h3=":443"; ma=86400', 'x-amz-cf-id': 'Iy7ia9OMdbc0hfbmu2TkVb4bMmFakSmT4mNz7ZxqE87STiQw_1Vkgw=='} body=b'' app_id='fec00bc6'
